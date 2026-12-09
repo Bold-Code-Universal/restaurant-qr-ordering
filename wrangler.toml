@@ -1,0 +1,8 @@
+name = "restaurant-qr-ordering"
+compatibility_date = "2026-12-09"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+[vars]
+NEON_PROJECT_ID = "orange-haze-21190706"
+NEON_BRANCH_ID = "br-lucky-boat-amwmh8p3"
