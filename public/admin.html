@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin</title>
+<style>
+  :root { --bg:#f4f2ee; --card:#fff; --ink:#1f1d1a; --mute:#716b62; --line:#e3ded4; --accent:#b4451f; --ok:#1d7a3e; --warn:#8a5a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  .hide { display:none !important; }
+  #login { max-width:340px; margin:14vh auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; }
+  input, select { font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; max-width:100%; }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:#fff; padding:8px 14px; }
+  button.p { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button.green { background:var(--ok); border-color:var(--ok); color:#fff; font-weight:700; }
+  button.danger { color:#9b2c2c; border-color:#e2b9b9; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  nav { display:flex; gap:4px; flex-wrap:wrap; background:var(--card); border-bottom:1px solid var(--line); padding:10px 14px; position:sticky; top:0; z-index:5; align-items:center; }
+  nav .brand { font-weight:700; margin-right:14px; }
+  nav button { border:0; background:none; padding:8px 12px; color:var(--mute); }
+  nav button.on { background:#f6e6dd; color:var(--accent); font-weight:600; }
+  nav .sp { flex:1; }
+  .badge { background:var(--accent); color:#fff; border-radius:10px; font-size:12px; padding:1px 7px; margin-left:4px; }
+  main { padding:16px; max-width:1100px; margin:0 auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .card.new { border:2px solid var(--accent); }
+  .card.conf { border:2px solid var(--ok); }
+  .card h3 { margin:0 0 6px; font-size:19px; display:flex; justify-content:space-between; align-items:center; }
+  .pill { font-size:12px; padding:2px 9px; border-radius:10px; font-weight:600; }
+  .free { background:#e9eef2; color:#506070; } .placed { background:#fff0cf; color:var(--warn); } .confirmed { background:#e0f3e7; color:var(--ok); }
+  .mute { color:var(--mute); font-size:13px; }
+  .line { display:flex; justify-content:space-between; gap:8px; padding:2px 0; }
+  .total { border-top:1px solid var(--line); margin-top:6px; padding-top:6px; font-weight:700; }
+  .when { background:#f7f5f0; border-radius:8px; padding:6px 9px; margin:8px 0; font-size:14px; }
+  .chk { display:flex; gap:10px; align-items:center; padding:8px 0; }
+  .chk input { width:20px; height:20px; }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .acts .grow { flex:1; }
+  table.t { width:100%; border-collapse:collapse; background:var(--card); border-radius:12px; overflow:hidden; }
+  table.t th, table.t td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  table.t th { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--mute); background:#faf9f6; }
+  .toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#222; color:#fff; padding:10px 16px; border-radius:10px; z-index:20; }
+  .qrcard { text-align:center; }
+  .qrcard img { width:200px; height:200px; }
+  .qrcard .big { font-size:26px; font-weight:800; }
+  .note { background:#fff4dc; color:var(--warn); border-radius:10px; padding:10px 12px; margin-bottom:14px; }
+  h2 { margin:0 0 12px; }
+  .sw { position:relative; width:46px; height:26px; display:inline-block; }
+  .sw input { opacity:0; width:0; height:0; }
+  .sw span { position:absolute; inset:0; background:#c9c3b8; border-radius:26px; transition:.15s; cursor:pointer; }
+  .sw span:before { content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.15s; }
+  .sw input:checked + span { background:var(--ok); }
+  .sw input:checked + span:before { transform:translateX(20px); }
+  @media print { body * { visibility:hidden; } #qrgrid, #qrgrid * { visibility:visible; } #qrgrid { position:absolute; left:0; top:0; width:100%; } .qrcard .noprint { display:none; } .card { break-inside:avoid; } }
+</style>
+</head>
+<body>
+
+<div id="login" class="hide">
+  <h2 style="margin-top:0">Admin login</h2>
+  <p class="mute">Enter the admin password.</p>
+  <input id="pw" type="password" placeholder="Password" style="width:100%" autocomplete="current-password">
+  <div id="lerr" class="mute" style="color:#9b2c2c;min-height:20px;margin:8px 0"></div>
+  <button class="p" id="loginBtn" style="width:100%">Log in</button>
+</div>
+
+<div id="shell" class="hide">
+  <nav id="nav"></nav>
+  <main id="view"></main>
+</div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rupees = (p) => '₹' + (p/100).toFixed(2).replace(/\.00$/, '');
+const fmtDate = (t) => new Date(t).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+const fmtTime = (t) => new Date(t).toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:true});
+let tab = 'tables', offset = 0, lastSig = '', restaurant = '';
+const TABS = [['tables','Tables'],['menu','Menu'],['avail','Availability'],['qr','QR codes'],['history','History'],['settings','Settings']];
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hide'), 2600); }
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && url !== '/api/admin/login') { showLogin(); throw new Error('login'); }
+  if (!r.ok) throw new Error(j.error || 'Error');
+  return j;
+}
+const act = async (fn) => { try { await fn(); } catch (e) { if (e.message !== 'login') toast(e.message); } };
+
+// ----- login -----
+function showLogin() { $('shell').classList.add('hide'); $('login').classList.remove('hide'); $('pw').value = ''; $('pw').focus(); }
+$('loginBtn').onclick = async () => {
+  try { await api('POST', '/api/admin/login', {password: $('pw').value}); $('lerr').textContent = ''; start(); }
+  catch (e) { $('lerr').textContent = e.message; }
+};
+$('pw').onkeydown = (e) => { if (e.key === 'Enter') $('loginBtn').click(); };
+
+async function start() {
+  try { const m = await api('GET', '/api/admin/me'); restaurant = m.restaurant; } catch { return; }
+  $('login').classList.add('hide'); $('shell').classList.remove('hide');
+  renderNav(); go(tab);
+}
+function renderNav(pending = 0) {
+  $('nav').innerHTML = '<span class="brand">' + esc(restaurant) + '</span>' +
+    TABS.map(([k,l]) => '<button data-tab="' + k + '" class="' + (k===tab?'on':'') + '">' + l + (k==='tables' && pending ? '<span class="badge">' + pending + '</span>' : '') + '</button>').join('') +
+    '<span class="sp"></span><button id="logout">Log out</button>';
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
+  $('logout').onclick = async () => { await api('POST', '/api/admin/logout', {}); location.reload(); };
+}
+function go(t) { tab = t; lastSig = ''; renderNav(); ({tables:viewTables, menu:viewMenu, avail:viewAvail, qr:viewQr, history:viewHistory, settings:viewSettings})[t](); }
+
+// ----- tables (live) -----
+async function viewTables() {
+  if (tab !== 'tables') return;
+  try {
+    const d = await api('GET', '/api/admin/tables');
+    offset = d.server_now - Date.now();
+    const pending = d.tables.filter(t => t.order && t.order.status === 'placed').length;
+    document.title = (pending ? '(' + pending + ') ' : '') + 'Admin';
+    const sig = JSON.stringify(d.tables) + pending;
+    if (sig === lastSig) return; lastSig = sig; renderNav(pending);
+    $('view').innerHTML = '<div class="grid">' + d.tables.map(tableCard).join('') + '</div>';
+    bindTables();
+  } catch {}
+}
+function tableCard(t) {
+  const o = t.order;
+  if (!o) return '<div class="card"><h3>Table ' + t.number + '<span class="pill free">Free</span></h3><div class="mute">No active order. Scanning the QR shows the fresh menu.</div></div>';
+  const items = o.items.map(i => '<div class="line"><span>' + i.qty + ' × ' + esc(i.name) + '</span><span>' + rupees(i.price_paise*i.qty) + '</span></div>').join('');
+  const when = '<div class="when"><b>' + fmtDate(o.placed_at) + '</b> · <b>' + fmtTime(o.placed_at) + '</b> · Order #' + o.id + (o.edited_at ? ' · <i>edited ' + fmtTime(o.edited_at) + '</i>' : '') + '</div>';
+  let ctl = '';
+  if (o.status === 'placed') {
+    ctl = '<label class="chk"><input type="checkbox" data-at="' + o.id + '" ' + (o.at_table?'checked':'') + '> 1. Customer is at the table</label>' +
+      (o.at_table ? '<div class="acts"><button data-slip="' + o.id + '">🖨 Print slip</button></div>' : '') +
+      '<label class="chk" style="opacity:' + (o.at_table?1:.45) + '"><input type="checkbox" data-ver="' + o.id + '" ' + (o.verified?'checked':'') + (o.at_table?'':' disabled') + '> 2. Customer confirmed this order</label>' +
+      '<div class="acts"><button class="green grow" data-confirm="' + o.id + '" ' + (o.at_table && o.verified ? '' : 'disabled') + '>✔ Confirm order → kitchen</button>' +
+      '<button class="danger" data-reject="' + o.id + '">Reject (fake)</button></div>';
+  } else {
+    ctl = '<div class="mute" style="margin-top:6px">Confirmed ' + fmtTime(o.confirmed_at) + ' · slip goes with the food</div>' +
+      '<div class="acts"><button data-slip="' + o.id + '">🖨 Reprint slip</button><button class="green grow" data-pay="' + o.id + '">Payment received · Clear table</button></div>' +
+      '<div class="acts"><button class="danger" data-reject="' + o.id + '">Cancel order</button></div>';
+  }
+  const cls = o.status === 'confirmed' ? 'conf' : 'new';
+  return '<div class="card ' + cls + '"><h3>Table ' + t.number + '<span class="pill ' + o.status + '">' + (o.status === 'placed' ? 'Awaiting confirmation' : 'Confirmed') + '</span></h3>' + when + items +
+    '<div class="line total"><span>Total</span><span>' + rupees(o.total_paise) + '</span></div>' + ctl + '</div>';
+}
+function bindTables() {
+  const q = (s) => document.querySelectorAll(s);
+  q('[data-at]').forEach(el => el.onchange = () => act(async () => { await api('POST', '/api/admin/orders/' + el.dataset.at + '/at-table', {value: el.checked}); lastSig=''; viewTables(); }));
+  q('[data-ver]').forEach(el => el.onchange = () => act(async () => { await api('POST', '/api/admin/orders/' + el.dataset.ver + '/verified', {value: el.checked}); lastSig=''; viewTables(); }));
+  q('[data-slip]').forEach(el => el.onclick = () => window.open('/admin/slip/' + el.dataset.slip, '_blank', 'width=380,height=640'));
+  q('[data-confirm]').forEach(el => el.onclick = () => act(async () => { await api('POST', '/api/admin/orders/' + el.dataset.confirm + '/confirm', {}); toast('Order confirmed'); lastSig=''; viewTables(); }));
+  q('[data-pay]').forEach(el => el.onclick = () => { if (confirm('Payment received? This clears the table.')) act(async () => { await api('POST', '/api/admin/orders/' + el.dataset.pay + '/pay', {}); toast('Table cleared'); lastSig=''; viewTables(); }); });
+  q('[data-reject]').forEach(el => el.onclick = () => { if (confirm('Reject this order and free the table?')) act(async () => { await api('POST', '/api/admin/orders/' + el.dataset.reject + '/reject', {}); toast('Order rejected'); lastSig=''; viewTables(); }); });
+}
+
+// ----- menu -----
+async function viewMenu() {
+  const d = await api('GET', '/api/admin/menu');
+  const cats = [...new Set(d.items.map(i => i.category))];
+  let html = '<h2>Menu</h2><div class="card" style="margin-bottom:16px"><b>Add item</b><div class="toolbar" style="margin:10px 0 0">' +
+    '<input id="nn" placeholder="Item name"><input id="nc" list="cats" placeholder="Category"><datalist id="cats">' + cats.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist>' +
+    '<input id="np" type="number" min="0" step="0.5" placeholder="Price ₹" style="width:110px"><button class="p" id="addItem">Add</button></div></div>';
+  html += '<table class="t"><tr><th>Name</th><th>Category</th><th>Price ₹</th><th></th></tr>' + d.items.map(i =>
+    '<tr data-row="' + i.id + '"><td><input value="' + esc(i.name) + '" data-f="name"></td><td><input value="' + esc(i.category) + '" data-f="category"></td>' +
+    '<td><input type="number" min="0" step="0.5" value="' + (i.price_paise/100) + '" data-f="price" style="width:90px"></td>' +
+    '<td style="white-space:nowrap"><button data-save="' + i.id + '">Save</button> <button class="danger" data-del="' + i.id + '">Delete</button></td></tr>').join('') + '</table>';
+  $('view').innerHTML = html;
+  $('addItem').onclick = () => act(async () => { await api('POST', '/api/admin/menu', {name:$('nn').value, category:$('nc').value, price:$('np').value}); toast('Item added'); viewMenu(); });
+  document.querySelectorAll('[data-save]').forEach(b => b.onclick = () => act(async () => {
+    const r = document.querySelector('[data-row="' + b.dataset.save + '"]'); const v = (f) => r.querySelector('[data-f="' + f + '"]').value;
+    await api('PUT', '/api/admin/menu/' + b.dataset.save, {name:v('name'), category:v('category'), price:v('price')}); toast('Saved'); }));
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm('Delete this item from the menu?')) act(async () => { await api('DELETE', '/api/admin/menu/' + b.dataset.del); viewMenu(); }); });
+}
+
+// ----- availability -----
+async function viewAvail() {
+  const d = await api('GET', '/api/admin/menu');
+  const cats = {}; d.items.forEach(i => (cats[i.category] = cats[i.category] || []).push(i));
+  let html = '<h2>Availability</h2><p class="mute">Switch OFF an item that is finished. Customers will see it as unavailable and cannot add it.</p>';
+  for (const c of Object.keys(cats)) {
+    html += '<h3 style="margin:18px 0 8px">' + esc(c) + '</h3><div class="grid">' + cats[c].map(i =>
+      '<div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><b>' + esc(i.name) + '</b><div class="mute">' + rupees(i.price_paise) + '</div></div>' +
+      '<label class="sw"><input type="checkbox" data-av="' + i.id + '" ' + (i.available?'checked':'') + '><span></span></label></div>').join('') + '</div>';
+  }
+  $('view').innerHTML = html;
+  document.querySelectorAll('[data-av]').forEach(el => el.onchange = () => act(async () => { await api('PATCH', '/api/admin/menu/' + el.dataset.av + '/availability', {available: el.checked}); toast(el.checked ? 'Available' : 'Marked unavailable'); }));
+}
+
+// ----- QR -----
+async function viewQr() {
+  const d = await api('GET', '/api/admin/tables/list');
+  const badBase = !d.base_url && /^(localhost|127\.)/.test(location.hostname);
+  let html = '<h2>QR codes</h2>' +
+    (badBase ? '<div class="note">These QR codes point to <b>' + esc(location.origin) + '</b>, which customer phones cannot open. Enter your restaurant\'s public website address below (e.g. https://menu.myrestaurant.com), then print the QR codes.</div>' : '') +
+    '<div class="toolbar"><label>Website address for QR codes:</label><input id="base" style="width:300px" placeholder="' + esc(location.origin) + '" value="' + esc(d.base_url) + '"><button id="saveBase">Save</button>' +
+    '<span style="flex:1"></span><button class="p" id="addTable">+ Add table</button><button id="printQr">🖨 Print all</button></div><div class="grid" id="qrgrid">' +
+    d.tables.map(t => '<div class="card qrcard"><div class="big">Table ' + t.number + '</div><img alt="QR for table ' + t.number + '" src="/api/admin/tables/' + t.id + '/qr.svg?v=' + Date.now() + '"><div class="mute">Scan to order</div>' +
+      '<div class="noprint" style="margin-top:8px"><button class="danger" data-rt="' + t.id + '">Remove table</button></div></div>').join('') + '</div>';
+  $('view').innerHTML = html;
+  $('saveBase').onclick = () => act(async () => { await api('PUT', '/api/admin/settings/base-url', {base_url: $('base').value}); toast('Saved'); viewQr(); });
+  $('addTable').onclick = () => act(async () => { const r = await api('POST', '/api/admin/tables', {}); toast('Table ' + r.number + ' added'); viewQr(); });
+  $('printQr').onclick = () => window.print();
+  document.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { if (confirm('Remove this table? Its QR code will stop working.')) act(async () => { await api('DELETE', '/api/admin/tables/' + b.dataset.rt); viewQr(); }); });
+}
+
+// ----- history -----
+async function viewHistory() {
+  const d = await api('GET', '/api/admin/orders/history');
+  const draw = (day) => {
+    const rows = d.orders.filter(o => !day || new Date(o.placed_at).toLocaleDateString('en-CA') === day);
+    $('hist').innerHTML = rows.length ? '<table class="t"><tr><th>Date</th><th>Time placed</th><th>Table</th><th>Items</th><th>Total</th><th>Result</th></tr>' + rows.map(o =>
+      '<tr><td>' + fmtDate(o.placed_at) + '</td><td>' + fmtTime(o.placed_at) + '</td><td>' + o.table_number + '</td><td>' + o.items.map(i => i.qty + '× ' + esc(i.name)).join(', ') + '</td><td>' + rupees(o.total_paise) + '</td><td>' +
+      (o.status === 'paid' ? '<span class="pill confirmed">Paid ' + fmtTime(o.closed_at) + '</span>' : '<span class="pill placed">Rejected</span>') + '</td></tr>').join('') + '</table>' : '<p class="mute">No orders found.</p>';
+  };
+  $('view').innerHTML = '<h2>History</h2><p class="mute">Use this to check a slip a customer brings: match table, date and exact time. Latest 200 orders.</p><div class="toolbar"><label>Date:</label><input type="date" id="hday"><button id="hall">Show all</button></div><div id="hist"></div>';
+  draw(''); $('hday').onchange = () => draw($('hday').value); $('hall').onclick = () => { $('hday').value = ''; draw(''); };
+}
+
+// ----- settings -----
+function viewSettings() {
+  $('view').innerHTML = '<h2>Settings</h2><div class="card" style="max-width:420px;margin-bottom:14px"><b>Restaurant name</b><div class="toolbar" style="margin:10px 0 0"><input id="rn" value="' + esc(restaurant) + '"><button id="saveRn">Save</button></div></div>' +
+    '<div class="card" style="max-width:420px"><b>Change password</b><div style="display:grid;gap:8px;margin-top:10px"><input id="cp" type="password" placeholder="Current password" autocomplete="current-password"><input id="np" type="password" placeholder="New password (min 8 characters)" autocomplete="new-password"><button class="p" id="savePw">Change password</button></div></div>';
+  $('saveRn').onclick = () => act(async () => { await api('PUT', '/api/admin/settings/name', {name: $('rn').value}); restaurant = $('rn').value.trim(); renderNav(); toast('Saved'); });
+  $('savePw').onclick = () => act(async () => { await api('PUT', '/api/admin/settings/password', {current: $('cp').value, next: $('np').value}); $('cp').value = $('np').value = ''; toast('Password changed'); });
+}
+
+setInterval(viewTables, 4000);
+start().then(() => { if ($('shell').classList.contains('hide')) showLogin(); });
+</script>
+</body>
+</html>
