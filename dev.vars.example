@@ -1,0 +1,5 @@
+# Copy this file to .dev.vars for local development. Never commit real secrets.
+DATABASE_URL="postgresql://YOUR_NEON_USER:YOUR_NEON_PASSWORD@YOUR_NEON_HOST/neondb?sslmode=require"
+APP_SECRET="GENERATE_A_LONG_RANDOM_SECRET"
+ADMIN_USERNAME="admin"
+ADMIN_PASSWORD="CHANGE_THIS_TO_A_LONG_UNIQUE_PASSWORD"
