@@ -1,0 +1,3 @@
+name = "restaurant-qr-ordering"
+compatibility_date = "2026-12-22"
+pages_build_output_dir = "./public"
