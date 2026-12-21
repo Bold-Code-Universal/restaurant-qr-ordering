@@ -1,0 +1,17 @@
+{
+  "name": "restaurant-qr-ordering",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "build": "node -e \"console.log('Static Pages build: public/')\"",
+    "deploy": "wrangler pages deploy public"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

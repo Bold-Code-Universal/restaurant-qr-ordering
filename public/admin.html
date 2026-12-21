@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Restaurant Admin</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><div class="brand">TABLE<span>ORDER</span> / ADMIN</div><a href="/">Customer view</a></header><main class="wrap admin-wrap">
+<section id="loginPanel" class="panel"><p class="eyebrow">STAFF ACCESS</p><h1>Admin login</h1><input id="username" placeholder="Username" autocomplete="username"><input id="password" type="password" placeholder="Password" autocomplete="current-password"><button id="login">Sign in</button><p id="loginError" class="error"></p></section>
+<section id="dashboard" class="hidden"><div class="section-head"><div><p class="eyebrow">OVERVIEW</p><h1>Restaurant dashboard</h1></div><button id="refresh" class="secondary">Refresh</button></div>
+<div id="tables" class="table-grid"></div>
+<section class="panel"><div class="section-head"><h2>Recent orders</h2></div><div id="orders"></div></section>
+<section class="panel"><div class="section-head"><h2>Menu management</h2></div><form id="menuForm" class="menu-form"><input name="name" placeholder="Item name" required><input name="category" placeholder="Category" value="General"><input name="price" type="number" min="0" step=".01" placeholder="Price" required><input name="description" placeholder="Description"><button>Save item</button></form><div id="menuAdmin"></div></section>
+<section class="panel"><h2>Add table</h2><form id="tableForm" class="menu-form"><input name="name" placeholder="e.g. Table 3" required><button>Add table</button></form></section></section></main><script src="/admin.js"></script></body></html>
